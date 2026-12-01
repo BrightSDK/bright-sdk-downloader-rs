@@ -82,15 +82,41 @@ fn extract_zip(archive_path: &Path, out_dir: &Path) -> Result<(), Error> {
             let mut outfile = fs::File::create(&dest)?;
             std::io::copy(&mut entry, &mut outfile)?;
 
-            // Preserve Unix permissions
+            // Preserve Unix permissions, but drop setuid/setgid/sticky bits
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
                 if let Some(mode) = entry.unix_mode() {
-                    fs::set_permissions(&dest, fs::Permissions::from_mode(mode))?;
+                    fs::set_permissions(&dest, fs::Permissions::from_mode(mode & 0o777))?;
                 }
             }
         }
     }
     Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::io::Write;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn extract_zip_drops_setuid_bits() {
+        let dir = std::env::temp_dir().join(format!("brd_extract_test_{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let zip_path = dir.join("t.zip");
+        let mut zw = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
+        let opts = zip::write::FileOptions::default().unix_permissions(0o4755);
+        zw.start_file("bin", opts).unwrap();
+        zw.write_all(b"x").unwrap();
+        zw.finish().unwrap();
+        let out = dir.join("out");
+        fs::create_dir_all(&out).unwrap();
+        extract(&zip_path, &out).unwrap();
+        let mode = fs::metadata(out.join("bin")).unwrap().permissions().mode();
+        assert_eq!(mode & 0o7000, 0);
+        assert_eq!(mode & 0o777, 0o755);
+        fs::remove_dir_all(&dir).ok();
+    }
 }
