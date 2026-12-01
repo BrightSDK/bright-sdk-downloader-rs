@@ -81,6 +81,7 @@ pub enum Error {
     NoVersion(String),
     NoUrl(String),
     NoCertHash(String),
+    NoSha256(String),
     Extract(String),
 }
 
@@ -100,6 +101,12 @@ impl std::fmt::Display for Error {
                 "Certified build hash not available for version '{v}'. \
                  Only the latest version is served as certified. \
                  For older versions, provide --hash or contact BrightSDK support."
+            ),
+            Error::NoSha256(v) => write!(
+                f,
+                "No SHA-256 for '{v}': refusing to extract an unverified archive. \
+                 The release config hash covers the latest plain build only. \
+                 Pass --allow-unverified to override."
             ),
             Error::Extract(e) => write!(f, "Extraction error: {e}"),
         }
@@ -206,17 +213,22 @@ fn resolve_from_releases(
             .ok_or_else(|| Error::NoUrl(platform_key.to_string()))?
     };
 
+    // the config hash is for the plain last_version archive only
+    let sha256 = platform_data
+        .sha256
+        .clone()
+        .filter(|_| !use_cert && platform_data.last_version.as_deref() == Some(ver.as_str()));
     Ok(ResolveResult {
         platform: platform_key.to_string(),
         version: ver,
         url,
         fallback_url: None,
-        sha256: platform_data.sha256.clone(),
+        sha256,
     })
 }
 
 pub fn fetch_sdk(platform_key: &str, version: &str, output: &str) -> Result<FetchResult, Error> {
-    fetch_sdk_with_progress(platform_key, version, output, None, false, None)
+    fetch_sdk_with_progress(platform_key, version, output, None, false, false, None)
 }
 
 /// Download + extract with optional progress callback.
@@ -226,12 +238,25 @@ pub fn fetch_sdk_with_progress(
     output: &str,
     hash_override: Option<&str>,
     use_cert: bool,
+    allow_unverified: bool,
     mut on_progress: Option<ProgressFn>,
 ) -> Result<FetchResult, Error> {
     if let Some(ref mut cb) = on_progress {
         cb(Step::Resolve, 0, 0);
     }
     let resolved = resolve_sdk_with_hash(platform_key, version, hash_override, use_cert)?;
+    if resolved.sha256.is_none() {
+        if !allow_unverified {
+            return Err(Error::NoSha256(format!(
+                "{}@{}",
+                platform_key, resolved.version
+            )));
+        }
+        eprintln!(
+            "WARNING: no SHA-256 for {}@{}, archive is not verified",
+            platform_key, resolved.version
+        );
+    }
     if let Some(ref mut cb) = on_progress {
         cb(Step::Resolve, 1, 1);
     }
@@ -828,6 +853,18 @@ mod tests {
         let releases = make_win_releases(None);
         let r = resolve_from_releases(&releases, "win", "latest", None, false).unwrap();
         assert_eq!(r.version, "1.617.770");
+    }
+
+    #[test]
+    fn resolve_from_releases_sha256_only_for_last_plain_version() {
+        let mut releases = make_win_releases(Some("abc123"));
+        releases.platforms.get_mut("win").unwrap().sha256 = Some("deadbeef".to_string());
+        let latest = resolve_from_releases(&releases, "win", "latest", None, false).unwrap();
+        assert_eq!(latest.sha256.as_deref(), Some("deadbeef"));
+        let pinned = resolve_from_releases(&releases, "win", "1.0.0", None, false).unwrap();
+        assert_eq!(pinned.sha256, None);
+        let cert = resolve_from_releases(&releases, "win", "latest", None, true).unwrap();
+        assert_eq!(cert.sha256, None);
     }
 
     #[test]
