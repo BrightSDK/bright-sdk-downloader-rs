@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-01
+
 ### Security
 
-- `fetch_sdk` fails closed (`Error::NoSha256`) when the release config has no
+- BREAKING: `fetch_sdk` fails closed (`Error::NoSha256`) when the release config has no
   SHA-256 for the requested archive. CLI: `--allow-unverified` overrides.
 - `fetch_sdk_with_progress()` takes a new `allow_unverified` parameter (after
   `use_cert`).
