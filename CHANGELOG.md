@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `fetch_sdk` fails closed (`Error::NoSha256`) when the release config has no
+  SHA-256 for the requested archive. CLI: `--allow-unverified` overrides.
+- `fetch_sdk_with_progress()` takes a new `allow_unverified` parameter (after
+  `use_cert`).
+- The config SHA-256 applies to the plain `last_version` archive only, not to
+  pinned versions or `--cert` builds.
+- ZIP extraction drops setuid, setgid and sticky bits (mode masked to `0o777`).
+- Update `url` and `rustix` to patched versions (RUSTSEC-2026-0592, -0486).
+
 ## [1.1.1] - 2026-06-22
 
 ### Added

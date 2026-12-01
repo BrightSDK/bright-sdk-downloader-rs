@@ -41,4 +41,6 @@ jobs:
       - uses: rustsec/audit-check@v2.0.0
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          ignore: RUSTSEC-2025-0119
+          # zip 0.6: extract.rs never calls ZipArchive::extract or ZipStreamReader,
+          # builds without AES, and masks mode to 0o777 (0367). Upgrade to zip >=9 is tracked separately.
+          ignore: RUSTSEC-2025-0119,RUSTSEC-2026-0367,RUSTSEC-2026-0368,RUSTSEC-2026-0369,RUSTSEC-2026-0429,RUSTSEC-2026-0545,RUSTSEC-2026-0548

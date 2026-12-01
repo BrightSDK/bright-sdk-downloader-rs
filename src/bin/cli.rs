@@ -74,6 +74,7 @@ fn cmd_fetch(args: &[String], exe: &str) -> Result<(), bright_sdk_download::Erro
         &output,
         hash.as_deref(),
         cert,
+        args.iter().any(|a| a == "--allow-unverified"),
         Some(Box::new(move |step, done, total| {
             if step != current_step {
                 let elapsed = step_start.elapsed().as_secs_f64();
@@ -174,7 +175,8 @@ fn print_usage(exe: &str) {
          \x20 -v, --version    Version or \"latest\" (default: latest)\n\
          \x20 -o, --output     Output directory (default: .)\n\
          \x20 -h, --hash       Override cert hash (win only)\n\
-         \x20 -c, --cert       Use certified URL (win only)\n\n\
+         \x20 -c, --cert       Use certified URL (win only)\n\
+         \x20 --allow-unverified  Fetch even if the config has no SHA-256\n\n\
          Environment:\n\
          \x20 SDK_API_KEY      Required. BrightSDK API key.\n\n\
          Examples:\n\
