@@ -14,7 +14,7 @@ name = "bright-sdk-downloader"
 path = "src/bin/cli.rs"
 
 [dependencies]
-ureq = { version = "2", default-features = false, features = ["native-tls"] }
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
 native-tls = "0.2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
