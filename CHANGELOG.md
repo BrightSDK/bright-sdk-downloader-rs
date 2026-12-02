@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-02
+
+### Fixed
+
+- Release: the macOS library `libbright_sdk_download.dylib` is now a universal
+  binary (arm64 and x86_64). Before, the two macOS builds wrote the same file
+  name, so a release held the library of only one CPU (arm64 in 2.0.0 and
+  2.0.1), and the `.sha256` file could belong to the other build. The per-CPU
+  libraries are also published, as `libbright_sdk_download-macos-arm64.dylib`
+  and `libbright_sdk_download-macos-x64.dylib`.
+
 ## [2.0.1] - 2026-12-02
 
 ### Security
