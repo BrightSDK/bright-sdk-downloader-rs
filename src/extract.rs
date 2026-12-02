@@ -59,7 +59,10 @@ fn extract_zip(archive_path: &Path, out_dir: &Path) -> Result<(), Error> {
         let mut entry = archive
             .by_index(i)
             .map_err(|e| Error::Extract(e.to_string()))?;
-        let entry_name = entry.name().to_string();
+        let entry_name = entry
+            .name()
+            .map_err(|e| Error::Extract(e.to_string()))?
+            .to_string();
 
         // Zip Slip protection — reject paths with .. components
         if entry_name.contains("..") {
@@ -107,7 +110,7 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let zip_path = dir.join("t.zip");
         let mut zw = zip::ZipWriter::new(fs::File::create(&zip_path).unwrap());
-        let opts = zip::write::FileOptions::default().unix_permissions(0o4755);
+        let opts = zip::write::SimpleFileOptions::default().unix_permissions(0o4755);
         zw.start_file("bin", opts).unwrap();
         zw.write_all(b"x").unwrap();
         zw.finish().unwrap();
