@@ -20,18 +20,22 @@ jobs:
             os: ubuntu-latest
             cli_name: bright-sdk-downloader-linux-x64
             lib_name: libbright_sdk_download.so
+            lib_asset: libbright_sdk_download.so
           - target: x86_64-apple-darwin
             os: macos-latest
             cli_name: bright-sdk-downloader-macos-x64
             lib_name: libbright_sdk_download.dylib
+            lib_asset: libbright_sdk_download-macos-x64.dylib
           - target: aarch64-apple-darwin
             os: macos-latest
             cli_name: bright-sdk-downloader-macos-arm64
             lib_name: libbright_sdk_download.dylib
+            lib_asset: libbright_sdk_download-macos-arm64.dylib
           - target: x86_64-pc-windows-gnu
             os: ubuntu-latest
             cli_name: bright-sdk-downloader-win-x64.exe
             lib_name: bright_sdk_download.dll
+            lib_asset: bright_sdk_download.dll
 
     runs-on: ${{ matrix.os }}
     steps:
@@ -67,7 +71,7 @@ jobs:
           else
             cp "$src/bright-sdk-downloader" "dist/${{ matrix.cli_name }}"
           fi
-          cp "$src/${{ matrix.lib_name }}" "dist/${{ matrix.lib_name }}"
+          cp "$src/${{ matrix.lib_name }}" "dist/${{ matrix.lib_asset }}"
 
       - name: Generate SHA-256 checksums
         run: |
@@ -82,8 +86,37 @@ jobs:
           name: ${{ matrix.cli_name }}
           path: dist/*
 
-  release:
+  # Both macOS builds make the same library name, so the release must not take
+  # either one: it takes this universal (arm64 and x86_64) library instead.
+  universal:
     needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bright-sdk-downloader-macos-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Build the universal macOS library
+        run: |
+          mkdir -p dist
+          lipo -create \
+            artifacts/libbright_sdk_download-macos-arm64.dylib \
+            artifacts/libbright_sdk_download-macos-x64.dylib \
+            -output dist/libbright_sdk_download.dylib
+          lipo -info dist/libbright_sdk_download.dylib
+          cd dist
+          shasum -a 256 libbright_sdk_download.dylib > libbright_sdk_download.dylib.sha256
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: libbright_sdk_download-universal
+          path: dist/*
+
+  release:
+    needs: [build, universal]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/')
     permissions:
