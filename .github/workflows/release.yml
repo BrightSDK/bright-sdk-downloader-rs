@@ -81,7 +81,7 @@ jobs:
           done
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.cli_name }}
           path: dist/*
@@ -110,7 +110,7 @@ jobs:
           shasum -a 256 libbright_sdk_download.dylib > libbright_sdk_download.dylib.sha256
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: libbright_sdk_download-universal
           path: dist/*
